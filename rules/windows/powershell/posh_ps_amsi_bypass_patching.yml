@@ -1,0 +1,49 @@
+title: PowerShell AMSI Bypass via Reflection or Memory Patching
+id: 4b1f8c3d-7e92-4a51-b8c4-6e2a9d1f3b85
+status: test
+description: >
+  Detects PowerShell Script Block Logging (Event ID 4104) indicators of Antimalware
+  Scan Interface (AMSI) tampering via .NET reflection (amsiInitFailed), in-memory
+  AmsiScanBuffer patching via VirtualProtect, or AMSI context corruption. Because
+  EID 4104 logs de-obfuscated script blocks at execution time, this complements
+  process creation monitoring.
+references:
+  - https://attack.mitre.org/techniques/T1685/
+  - https://attack.mitre.org/techniques/T1059/001/
+author: Max
+date: 2026-12-05
+tags:
+  - attack.defense-impairment
+  - attack.t1685
+  - attack.execution
+  - attack.t1059.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_reflection:
+    ScriptBlockText|contains|all:
+      - 'AmsiUtils'
+      - 'amsiInitFailed'
+  selection_memory_patch:
+    ScriptBlockText|contains|all:
+      - 'amsi.dll'
+      - 'AmsiScanBuffer'
+      - 'VirtualProtect'
+  selection_context_corrupt:
+    ScriptBlockText|contains|all:
+      - 'amsiContext'
+      - 'Marshal'
+      - 'Copy'
+  condition: 1 of selection_*
+falsepositives:
+  - Authorized red team / purple team simulations (e.g., Atomic Red Team T1562.001)
+  - Security research scripts demonstrating AMSI mechanics in lab environments
+level: high
+deployment:
+  ring: shadow
+  schedule: 5m
+  dedup_by:
+    - host
+    - user
+  runbook: docs/tuning-log.md

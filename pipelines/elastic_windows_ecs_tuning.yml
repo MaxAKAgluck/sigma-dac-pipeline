@@ -1,0 +1,17 @@
+name: Elastic ECS Windows Logsource and Correlation Field Tuning
+priority: 30
+transformations:
+  - id: elastic_ps_script_logsource
+    type: add_condition
+    conditions:
+      winlog.channel: "Microsoft-Windows-PowerShell/Operational"
+      event.code: "4104"
+    rule_conditions:
+      - type: logsource
+        product: windows
+        category: ps_script
+  - id: elastic_computer_to_host_name
+    type: field_name_mapping
+    mapping:
+      Computer: host.name
+      winlog.event_data.Computer: host.name

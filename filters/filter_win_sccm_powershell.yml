@@ -1,0 +1,20 @@
+title: Exclude Managed SCCM CcmExec PowerShell Compliance Cradles
+id: 3f8d1a2e-6c4b-4f90-a7d2-1e5c8b3a9f04
+description: >
+  Externalized enterprise filter suppressing PowerShell download cradle alerts
+  when spawned directly by Microsoft Endpoint Configuration Manager (CcmExec.exe)
+  running as SYSTEM against the internal corporate SCCM script endpoint.
+  See docs/tuning-log.md for residual risk analysis.
+author: Max
+date: 2026-12-05
+logsource:
+  category: process_creation
+  product: windows
+filter:
+  rules:
+    - 9c4e7f2a-3b8d-4e1a-9f6c-2d5b8a1e4c73
+  selection_sccm_parent:
+    ParentImage|endswith: '\CCM\CcmExec.exe'
+    User: 'NT AUTHORITY\SYSTEM'
+    CommandLine|contains: 'https://sccm.corp.internal/scripts/'
+  condition: not selection_sccm_parent

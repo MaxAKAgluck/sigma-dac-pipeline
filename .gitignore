@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Compiled Detection-as-Code artifacts (generated in CI/locally, never committed)
+dist/
+build/
+
+# Large / sensitive telemetry & lab state
+*.evtx
+*.pcap
+*.pcapng
+lab/data/
+.env
+.env.*
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

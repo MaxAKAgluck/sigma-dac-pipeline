@@ -1,0 +1,71 @@
+title: PowerShell Suspicious Download and Execution Cradle
+id: 9c4e7f2a-3b8d-4e1a-9f6c-2d5b8a1e4c73
+status: test
+description: >
+  Detects PowerShell process creation combining a remote download primitive
+  (such as Net.WebClient, Invoke-WebRequest, or Invoke-RestMethod) with an
+  in-memory execution primitive (such as IEX, Invoke-Expression, or
+  Invoke-Command). Encoded standalone payloads are covered separately in
+  proc_creation_win_powershell_encoded_command.yml.
+references:
+  - https://attack.mitre.org/techniques/T1059/001/
+  - https://attack.mitre.org/techniques/T1105/
+author: Max
+date: 2026-12-05
+tags:
+  - attack.execution
+  - attack.t1059.001
+  - attack.command-and-control
+  - attack.t1105
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    - Image|endswith:
+        - '\powershell.exe'
+        - '\pwsh.exe'
+    - OriginalFileName:
+        - 'PowerShell.EXE'
+        - 'pwsh.dll'
+  selection_download:
+    CommandLine|contains:
+      - 'Net.WebClient'
+      - 'DownloadString'
+      - 'DownloadFile'
+      - 'DownloadData'
+      - 'Invoke-WebRequest'
+      - 'Invoke-RestMethod'
+      - 'Start-BitsTransfer'
+      - ' iwr '
+      - '"iwr '
+      - "'iwr "
+      - '(iwr '
+      - ';iwr '
+      - 'iwr('
+      - ' irm '
+      - '"irm '
+      - "'irm "
+      - '(irm '
+      - ';irm '
+      - 'irm('
+      - ' curl '
+      - ' wget '
+  selection_exec:
+    CommandLine|contains:
+      - 'Invoke-Expression'
+      - 'IEX'
+      - 'FromBase64String'
+      - 'Invoke-Command'
+  condition: selection_img and selection_download and selection_exec
+falsepositives:
+  - Automated IT endpoint management scripts (e.g., SCCM/Intune CcmExec.exe) — tuned via filters/
+  - Developer bootstrap scripts using web installers (e.g., Chocolatey, Scoop, uv install one-liners)
+level: high
+deployment:
+  ring: shadow
+  schedule: 5m
+  dedup_by:
+    - host
+    - user
+  runbook: docs/tuning-log.md

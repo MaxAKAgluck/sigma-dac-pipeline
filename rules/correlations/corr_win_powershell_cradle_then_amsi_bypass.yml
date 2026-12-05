@@ -1,0 +1,37 @@
+title: PowerShell Download Cradle Followed by AMSI Bypass on Same Host
+id: 8d5c2a19-4f7e-4b63-9c1a-7e3d5f8b2a14
+status: experimental
+description: >
+  Ordered temporal correlation rule detecting when a PowerShell download-and-execute
+  cradle (Sysmon EID 1) is followed within 5 minutes by an in-memory PowerShell
+  AMSI bypass (EID 4104) on the same host and user account.
+references:
+  - https://attack.mitre.org/techniques/T1059/001/
+  - https://attack.mitre.org/techniques/T1685/
+author: Max
+date: 2026-12-05
+tags:
+  - attack.execution
+  - attack.t1059.001
+  - attack.defense-impairment
+  - attack.t1685
+correlation:
+  type: temporal_ordered
+  rules:
+    - 9c4e7f2a-3b8d-4e1a-9f6c-2d5b8a1e4c73
+    - 4b1f8c3d-7e92-4a51-b8c4-6e2a9d1f3b85
+  group-by:
+    - Computer
+    - User
+  timespan: 5m
+  generate: true
+falsepositives:
+  - Authorized red team / purple team end-to-end attack chains
+level: critical
+deployment:
+  ring: shadow
+  schedule: 5m
+  dedup_by:
+    - Computer
+    - User
+  runbook: docs/tuning-log.md

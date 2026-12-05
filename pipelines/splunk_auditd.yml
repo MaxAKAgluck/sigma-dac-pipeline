@@ -1,0 +1,12 @@
+name: Splunk Raw Linux auditd Pipeline
+priority: 20
+transformations:
+  - id: splunk_auditd_logsource
+    type: add_condition
+    conditions:
+      index: linux
+      sourcetype: "linux:audit"
+    rule_conditions:
+      - type: logsource
+        product: linux
+        service: auditd

@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sigma-dac-pipeline"
+version = "0.1.0"
+description = "Detection-as-Code (DaC) pipeline for authoring, testing, and compiling Sigma rules"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    # Pinned minor-compatible versions verified on Python 3.13 (Windows & Linux CI)
+    "sigma-cli>=4.1.2,<5.0.0",
+    "pySigma>=2.4.0,<3.0.0",
+    "pySigma-backend-elasticsearch>=2.2.0,<3.0.0",
+    "pySigma-backend-splunk>=3.0.1,<4.0.0",
+    "pySigma-backend-sqlite>=2.3.0,<3.0.0",
+    "pySigma-pipeline-sysmon>=3.0.0,<4.0.0",
+    "pySigma-pipeline-windows>=3.0.0,<4.0.0",
+    "pyyaml>=6.0.2,<7.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.0.0,<10.0.0",
+    "ruff>=0.17.0,<1.0.0",
+]
+
+[tool.setuptools]
+py-modules = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

@@ -1,0 +1,21 @@
+name: Organization Splunk Index and PowerShell Logsource Pipeline
+priority: 30
+transformations:
+  - id: splunk_sysmon_index
+    type: add_condition
+    conditions:
+      index: win_sysmon
+    rule_conditions:
+      - type: logsource
+        product: windows
+        category: process_creation
+  - id: splunk_powershell_logsource_and_index
+    type: add_condition
+    conditions:
+      index: win_powershell
+      source: "WinEventLog:Microsoft-Windows-PowerShell/Operational"
+      EventCode: 4104
+    rule_conditions:
+      - type: logsource
+        product: windows
+        category: ps_script

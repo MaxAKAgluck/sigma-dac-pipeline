@@ -1,0 +1,160 @@
+rule_id: "7e2a5d91-1c4f-4b83-a6e2-8f3c1d9b5e40"
+logsource:
+  product: linux
+  service: auditd
+
+positive_cases:
+  - name: "Symbolic SUID assignment (chmod u+s /tmp/rootsh)"
+    source: "Sanitized raw Linux auditd EXECVE capture (T1548.001)"
+    event:
+      type: "EXECVE"
+      host: "srv-app-02.corp.example"
+      auid: "1000"
+      uid: "0"
+      argc: 3
+      a0: "chmod"
+      a1: "u+s"
+      a2: "/tmp/rootsh"
+
+  - name: "Octal SUID assignment with full binary path (/usr/bin/chmod 4755 /bin/bash)"
+    source: "Sanitized raw Linux auditd EXECVE capture (T1548.001)"
+    event:
+      type: "EXECVE"
+      host: "srv-app-02.corp.example"
+      auid: "1000"
+      uid: "0"
+      argc: 3
+      a0: "/usr/bin/chmod"
+      a1: "4755"
+      a2: "/bin/bash"
+
+  - name: "5-digit leading-zero octal SUID mode (chmod 04755 /tmp/rootsh)"
+    source: "Synthetic evasion test for leading-zero octal notation"
+    event:
+      type: "EXECVE"
+      host: "srv-app-02.corp.example"
+      auid: "1000"
+      uid: "0"
+      argc: 3
+      a0: "/usr/bin/chmod"
+      a1: "04755"
+      a2: "/tmp/rootsh"
+
+  - name: "Chained symbolic operators (chmod u+x+s /tmp/helper)"
+    source: "Synthetic evasion test for chained chmod operators"
+    event:
+      type: "EXECVE"
+      host: "srv-web-01.corp.example"
+      auid: "1001"
+      uid: "0"
+      argc: 3
+      a0: "chmod"
+      a1: "u+x+s"
+      a2: "/tmp/helper"
+
+  - name: "Flag-shifted symbolic SUID/SGID mode in a3 (chmod -v -f g+x,u+s /var/tmp/helper)"
+    source: "Synthetic evasion test for positional auditd args a1..a4"
+    event:
+      type: "EXECVE"
+      host: "srv-web-01.corp.example"
+      auid: "1001"
+      uid: "0"
+      argc: 5
+      a0: "/bin/chmod"
+      a1: "-v"
+      a2: "-f"
+      a3: "g+x,u+s"
+      a4: "/var/tmp/helper"
+
+  - name: "Flag-shifted octal SUID mode in a4 (chmod -v -f -R 4755 /opt/backdoor)"
+    source: "Synthetic evasion test for a4 flag shifting"
+    event:
+      type: "EXECVE"
+      host: "srv-web-01.corp.example"
+      auid: "1001"
+      uid: "0"
+      argc: 6
+      a0: "/usr/bin/chmod"
+      a1: "-v"
+      a2: "-f"
+      a3: "-R"
+      a4: "4755"
+      a5: "/opt/backdoor"
+
+negative_cases:
+  - name: "Benign chmod 755 on web application directory"
+    source: "Synthetic Linux Ansible deployment baseline"
+    rationale: "Standard 3-digit octal mode without special permission bits must not alert."
+    event:
+      type: "EXECVE"
+      host: "srv-web-01.corp.example"
+      auid: "1002"
+      uid: "0"
+      argc: 3
+      a0: "/usr/bin/chmod"
+      a1: "755"
+      a2: "/var/www/app"
+
+  - name: "Benign chmod 0644 on TLS certificate config"
+    source: "Synthetic Linux server maintenance baseline"
+    rationale: "4-digit octal mode starting with 0 sets no special bits and must not alert."
+    event:
+      type: "EXECVE"
+      host: "srv-web-01.corp.example"
+      auid: "1002"
+      uid: "0"
+      argc: 3
+      a0: "chmod"
+      a1: "0644"
+      a2: "/etc/nginx/conf.d/site.conf"
+
+  - name: "Benign sticky-bit-only chmod 1777 on shared temp directory"
+    source: "Synthetic Linux system initialization baseline"
+    rationale: "Leading digit 1 sets only the sticky bit (not SUID/SGID) and must not alert."
+    event:
+      type: "EXECVE"
+      host: "srv-app-02.corp.example"
+      auid: "0"
+      uid: "0"
+      argc: 3
+      a0: "/bin/chmod"
+      a1: "1777"
+      a2: "/var/tmp/cache"
+
+  - name: "Benign SUID remediation removing bit (chmod u-s /usr/local/bin/legacy)"
+    source: "Synthetic Linux hardening baseline"
+    rationale: "Removing the SUID bit (u-s) is defensive hardening, not privilege escalation."
+    event:
+      type: "EXECVE"
+      host: "srv-app-02.corp.example"
+      auid: "1002"
+      uid: "0"
+      argc: 3
+      a0: "chmod"
+      a1: "u-s"
+      a2: "/usr/local/bin/legacy"
+
+  - name: "Benign unrelated helper binary ending in chmod (/usr/local/bin/check_chmod)"
+    source: "Synthetic compliance script baseline"
+    rationale: "Only exact chmod or */chmod should match, not unrelated scripts like check_chmod."
+    event:
+      type: "EXECVE"
+      host: "srv-app-02.corp.example"
+      auid: "1002"
+      uid: "0"
+      argc: 3
+      a0: "/usr/local/bin/check_chmod"
+      a1: "u+s"
+      a2: "/usr/bin"
+
+  - name: "Benign non-EXECVE auditd SYSCALL record"
+    source: "Synthetic raw Linux auditd SYSCALL baseline"
+    rationale: "Rule specifically targets type=EXECVE records, not SYSCALL records."
+    event:
+      type: "SYSCALL"
+      host: "srv-app-02.corp.example"
+      auid: "1002"
+      uid: "0"
+      comm: "chmod"
+      exe: "/usr/bin/chmod"
+      syscall: "268"

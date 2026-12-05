@@ -1,0 +1,46 @@
+title: Linux SUID or SGID Bit Assignment via Chmod
+id: 7e2a5d91-1c4f-4b83-a6e2-8f3c1d9b5e40
+status: experimental
+description: >
+  Detects raw Linux auditd EXECVE records assigning the SUID or SGID special
+  permission bit using chmod (either symbolic notation such as u+s, g+s, +s,
+  u+x+s, g+x,u+s, or octal modes such as 4755, 04755, or 2755) across positional
+  arguments a1 through a4.
+references:
+  - https://attack.mitre.org/techniques/T1548/001/
+  - https://gtfobins.github.io/
+author: Max
+date: 2026-12-05
+tags:
+  - attack.privilege-escalation
+  - attack.persistence
+  - attack.t1548.001
+logsource:
+  product: linux
+  service: auditd
+detection:
+  selection_type:
+    type: 'EXECVE'
+  selection_cmd:
+    - a0: 'chmod'
+    - a0|endswith: '/chmod'
+  selection_mode_a1:
+    a1|re: '^(([^,]*,)*[ugoa]*([+=][rwxXst]*)+s[rwxXst]*(,[^,]*)*|0*[2-7][0-7]{3})$'
+  selection_mode_a2:
+    a2|re: '^(([^,]*,)*[ugoa]*([+=][rwxXst]*)+s[rwxXst]*(,[^,]*)*|0*[2-7][0-7]{3})$'
+  selection_mode_a3:
+    a3|re: '^(([^,]*,)*[ugoa]*([+=][rwxXst]*)+s[rwxXst]*(,[^,]*)*|0*[2-7][0-7]{3})$'
+  selection_mode_a4:
+    a4|re: '^(([^,]*,)*[ugoa]*([+=][rwxXst]*)+s[rwxXst]*(,[^,]*)*|0*[2-7][0-7]{3})$'
+  condition: selection_type and selection_cmd and 1 of selection_mode_*
+falsepositives:
+  - Package managers (apt, dnf, dpkg, rpm) installing or upgrading legitimate SUID binaries
+  - Legitimate administrative maintenance of shared directories using SGID (e.g., chmod 2775 /srv/shared)
+level: medium
+deployment:
+  ring: shadow
+  schedule: 5m
+  dedup_by:
+    - host
+    - auid
+  runbook: docs/tuning-log.md

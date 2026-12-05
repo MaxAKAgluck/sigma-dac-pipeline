@@ -1,0 +1,52 @@
+name: Detection-as-Code CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  validate-test-compile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+
+      - name: Install project and dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Lint and check formatting of Python tooling
+        run: |
+          ruff check scripts/ tests/
+          ruff format --check scripts/ tests/
+
+      - name: Validate Sigma rule syntax & best practices (sigma-cli)
+        run: sigma check --policy safe --fail-on-error --fail-on-issues rules/
+
+      - name: Enforce custom detection metadata & fixture policy
+        run: python scripts/validate_metadata.py
+
+      - name: Run behavioral, post-pipeline, and script unit tests
+        run: pytest
+
+      - name: Compile deployable SIEM bundles (Elastic ECS + Splunk)
+        run: python scripts/compile_rules.py --output dist/
+
+      - name: Generate maturity-weighted MITRE ATT&CK Navigator layer
+        run: python scripts/generate_attack_layer.py --output dist/attack-navigator-layer.json
+
+      - name: Upload compiled SIEM bundles & ATT&CK coverage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiled-detections
+          path: dist/
+          if-no-files-found: ignore

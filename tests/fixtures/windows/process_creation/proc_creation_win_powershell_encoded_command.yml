@@ -1,0 +1,60 @@
+rule_id: "6a3d9b1e-5c84-4f27-9a1e-4b7c2e8d6f10"
+logsource:
+  product: windows
+  category: process_creation
+
+positive_cases:
+  - name: "Hidden PowerShell running -EncodedCommand with UTF-16LE IEX payload"
+    source: "Sanitized Atomic Red Team T1059.001 + T1027 / Sysmon EID 1"
+    event:
+      Channel: "Microsoft-Windows-Sysmon/Operational"
+      EventID: 1
+      Computer: "WS-FIN-04.corp.example"
+      User: "CORP\\j.doe"
+      IntegrityLevel: "Medium"
+      Image: "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+      OriginalFileName: "PowerShell.EXE"
+      ParentImage: "C:\\Windows\\System32\\cmd.exe"
+      CommandLine: "powershell.exe -NoP -W Hidden -EncodedCommand SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQAIABOAGUAdAAuAFcAZQBiAEMAbABpAGUAbgB0ACkA"
+
+  - name: "Renamed PowerShell running -enc with -ExecutionPolicy Bypass"
+    source: "Synthetic obfuscated execution test (Sysmon EID 1)"
+    event:
+      Channel: "Microsoft-Windows-Sysmon/Operational"
+      EventID: 1
+      Computer: "WS-DEV-09.corp.example"
+      User: "CORP\\a.smith"
+      IntegrityLevel: "Medium"
+      Image: "C:\\Users\\Public\\updater.exe"
+      OriginalFileName: "PowerShell.EXE"
+      ParentImage: "C:\\Windows\\System32\\wscript.exe"
+      CommandLine: "updater.exe -ExecutionPolicy Bypass -enc JABjACAAPQAgACcAaAB0AHQAcAA6AC8ALwAxADkAOAAuADUAMQAuADEAMAAwAC4ANAAyACcA"
+
+negative_cases:
+  - name: "Benign interactive admin running Get-ChildItem"
+    source: "Synthetic enterprise baseline"
+    rationale: "Standard interactive PowerShell without encoded flags must not trigger."
+    event:
+      Channel: "Microsoft-Windows-Sysmon/Operational"
+      EventID: 1
+      Computer: "WS-IT-01.corp.example"
+      User: "CORP\\it.admin"
+      IntegrityLevel: "High"
+      Image: "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+      OriginalFileName: "PowerShell.EXE"
+      ParentImage: "C:\\Windows\\explorer.exe"
+      CommandLine: "powershell.exe -NoExit -Command Get-ChildItem C:\\Logs"
+
+  - name: "Benign Python script with -enc CLI argument"
+    source: "Synthetic developer workstation baseline"
+    rationale: "Non-PowerShell processes using -enc flags must not match selection_img."
+    event:
+      Channel: "Microsoft-Windows-Sysmon/Operational"
+      EventID: 1
+      Computer: "WS-DEV-09.corp.example"
+      User: "CORP\\a.smith"
+      IntegrityLevel: "Medium"
+      Image: "C:\\Python313\\python.exe"
+      OriginalFileName: "python.exe"
+      ParentImage: "C:\\Windows\\System32\\cmd.exe"
+      CommandLine: "python.exe encrypt.py -enc -w hidden payload.txt"

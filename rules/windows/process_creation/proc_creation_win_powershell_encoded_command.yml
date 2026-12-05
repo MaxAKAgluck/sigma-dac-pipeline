@@ -1,0 +1,60 @@
+title: PowerShell Encoded Command Execution with Suspicious Flags
+id: 6a3d9b1e-5c84-4f27-9a1e-4b7c2e8d6f10
+status: test
+description: >
+  Detects PowerShell or PowerShell Core process creation using an encoded
+  command switch (-EncodedCommand, -enc, -ec, -en) combined with common
+  execution-policy bypass, hidden window, or UTF-16LE Base64 payload prefixes
+  (such as encoded IEX or variable assignment).
+references:
+  - https://attack.mitre.org/techniques/T1059/001/
+  - https://attack.mitre.org/techniques/T1027/
+author: Max
+date: 2026-12-05
+tags:
+  - attack.execution
+  - attack.t1059.001
+  - attack.stealth
+  - attack.t1027
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    - Image|endswith:
+        - '\powershell.exe'
+        - '\pwsh.exe'
+    - OriginalFileName:
+        - 'PowerShell.EXE'
+        - 'pwsh.dll'
+  selection_encoded_flag:
+    CommandLine|contains:
+      - ' -EncodedCommand '
+      - ' -enc '
+      - ' -ec '
+      - ' -en '
+      - ' /enc '
+      - ' /ec '
+  selection_suspicious_context:
+    CommandLine|contains:
+      - '-w hidden'
+      - '-windowstyle hidden'
+      - '-ep bypass'
+      - '-executionpolicy bypass'
+      - '-nop'
+      - 'SQBFAFg'
+      - 'aQBlAHg'
+      - 'JAB'
+      - 'SUVY'
+  condition: selection_img and selection_encoded_flag and selection_suspicious_context
+falsepositives:
+  - Legitimate endpoint management agents or monitoring scripts passing base64-encoded PowerShell with -NoProfile
+  - Internal DevOps/CI runners executing base64-wrapped deployment steps
+level: medium
+deployment:
+  ring: shadow
+  schedule: 5m
+  dedup_by:
+    - host
+    - user
+  runbook: docs/tuning-log.md
