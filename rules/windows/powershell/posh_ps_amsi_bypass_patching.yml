@@ -37,7 +37,7 @@ detection:
       - 'Copy'
   condition: 1 of selection_*
 falsepositives:
-  - Authorized red team / purple team simulations (e.g., Atomic Red Team T1562.001)
+  - Authorized red team / purple team simulations (e.g., Atomic Red Team T1562.001 / ATT&CK v20.1 T1685)
   - Security research scripts demonstrating AMSI mechanics in lab environments
 level: high
 deployment:

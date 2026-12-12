@@ -31,7 +31,7 @@ flowchart TD
         G1["1. ruff check + ruff format"]
         G2["2. sigma check --policy safe\n--fail-on-error --fail-on-issues"]
         G3["3. scripts/validate_metadata.py\nUUIDv4, ATT&CK v20.1, dates, pairing"]
-        G4["4. pytest (25 tests)\nL1: SigmaMatcher TP/TN/Filters + cross-rule TN\nL2: SQLite + google-re2 + EventID guard\nL3: Elastic ECS pipeline + event.code guard\nL4: Ordered correlation replay + script tests"]
+        G4["4. pytest (26 tests)\nL1: SigmaMatcher TP/TN/Filters + cross-rule TN\nL2: SQLite + google-re2 + EventID guard\nL3: Elastic ECS pipeline + event.code guard\nL4: Ordered correlation replay + script tests"]
     end
 
     subgraph Build["Generated outputs (dist/, git-ignored)"]
@@ -78,8 +78,8 @@ Behavioral tests caught real bugs that `sigma check` missed:
 Commands run from the repository root using the Python 3.13 virtual environment:
 
 ```powershell
-ruff check scripts/ tests/
-ruff format --check scripts/ tests/
+ruff check scripts/ tests/ lab/
+ruff format --check scripts/ tests/ lab/
 sigma check --policy safe --fail-on-error --fail-on-issues rules/
 python scripts/validate_metadata.py
 pytest
@@ -91,7 +91,7 @@ Observed output:
 
 ```text
 All checks passed!
-6 files already formatted
+8 files already formatted
 Parsing Sigma rules
 Checking Sigma rules
 
@@ -103,7 +103,7 @@ No validation issues found.
 [validate_metadata] OK — validated 5 rule(s) and 1 filter(s) against ATT&CK v20.1.
 ============================= test session starts =============================
 platform win32 -- Python 3.13.16, pytest-9.2.0, pluggy-1.7.0
-collected 25 items
+collected 26 items
 
 tests/test_rules.py::test_repository_skeleton_exists PASSED
 tests/test_rules.py::test_sigma_rule_behavioral_positive_negative_and_filters[...] x4 PASSED
@@ -112,9 +112,9 @@ tests/test_rules.py::test_post_pipeline_sqlite_execution[...] x4 PASSED
 tests/test_rules.py::test_post_pipeline_elastic_ecs_matching[...] x4 PASSED
 tests/test_rules.py::test_correlation_rule_sequences[...] PASSED
 tests/test_rules.py::test_all_loaded_rules_have_valid_sigma_types PASSED
-tests/test_scripts.py (9 validator, compiler, and ATT&CK layer unit tests) PASSED
+tests/test_scripts.py (10 validator, compiler, ATT&CK, and lab unit tests) PASSED
 
-============================= 25 passed in 1.66s ==============================
+============================= 26 passed in 1.66s ==============================
 [compile_rules] OK — compiled 4 detection rule(s) + 1 correlation rule(s) with 1 external filter(s) into dist
 [generate_attack_layer] OK — mapped 5 ATT&CK technique(s) (ATT&CK v20.1) -> dist/attack-navigator-layer.json
 ```
