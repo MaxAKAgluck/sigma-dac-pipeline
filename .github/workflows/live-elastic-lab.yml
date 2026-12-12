@@ -1,0 +1,59 @@
+name: Live Elasticsearch Lab
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  live-elastic-validation:
+    runs-on: ubuntu-latest
+    services:
+      elasticsearch:
+        image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
+        env:
+          discovery.type: single-node
+          xpack.security.enabled: "false"
+          ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+        ports:
+          - 9200:9200
+        options: >-
+          --health-cmd "curl -sf http://localhost:9200/_cluster/health"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 18
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: "pip"
+
+      - name: Install project dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Compile Elastic Lucene & EQL bundles
+        run: python scripts/compile_rules.py --output dist/
+
+      - name: Execute compiled rules against live Elasticsearch 8.17
+        run: >
+          python lab/validate_live_elastic.py
+          --es-url http://localhost:9200
+          --dist dist
+          --report dist/live-elastic-report.json
+
+      - name: Upload live Elasticsearch validation report
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: live-elastic-lab-report
+          path: dist/live-elastic-report.json
+          if-no-files-found: ignore

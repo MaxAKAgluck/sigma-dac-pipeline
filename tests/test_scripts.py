@@ -240,3 +240,53 @@ def test_generate_attack_layer_distinguishes_shadow_from_prod_maturity(tmp_path:
     promoted_by_id = {t["techniqueID"]: t for t in promoted_layer["techniques"]}
     assert promoted_by_id["T1548.001"]["score"] == 4
     assert promoted_by_id["T1548.001"]["color"] == "#22c55e"
+
+
+def test_live_elastic_lab_helpers_build_valid_mappings_and_docs(tmp_path: Path) -> None:
+    lab_dir = REPO_ROOT / "lab"
+    if str(lab_dir) not in sys.path:
+        sys.path.insert(0, str(lab_dir))
+
+    from datetime import UTC, datetime  # noqa: PLC0415
+
+    from validate_live_elastic import (  # noqa: PLC0415
+        AUDIT_INDEX,
+        WINLOG_INDEX,
+        build_auditd_index_body,
+        build_winlog_index_body,
+        fixture_event_to_ecs_doc,
+        load_compiled_ndjson,
+    )
+
+    win_body = build_winlog_index_body()
+    assert "lowercase_norm" in win_body["settings"]["analysis"]["normalizer"]
+    assert win_body["mappings"]["properties"]["@timestamp"]["type"] == "date"
+
+    audit_body = build_auditd_index_body()
+    assert audit_body["mappings"]["properties"]["auditd.data.a4"]["type"] == "keyword"
+
+    idx, doc = fixture_event_to_ecs_doc(
+        {"product": "windows", "category": "process_creation"},
+        {"EventID": 1, "Channel": "Microsoft-Windows-Sysmon/Operational", "CommandLine": "iex"},
+        timestamp=datetime(2026, 12, 12, 12, 0, tzinfo=UTC),
+        lab_case_id="case-1",
+    )
+    assert idx == WINLOG_INDEX
+    assert doc["event.code"] == "1"
+    assert doc["event.category"] == "process"
+
+    idx_a, doc_a = fixture_event_to_ecs_doc(
+        {"product": "linux", "service": "auditd"},
+        {"type": "EXECVE", "a0": "/usr/bin/chmod", "a1": "4755"},
+        timestamp=datetime(2026, 12, 12, 12, 0, tzinfo=UTC),
+        lab_case_id="case-2",
+    )
+    assert idx_a == AUDIT_INDEX
+    assert doc_a["auditd.data.a1"] == "4755"
+
+    out_dir = tmp_path / "dist"
+    compile_repo(REPO_ROOT, out_dir)
+    siem_rules = load_compiled_ndjson(out_dir / "elastic" / "siem_rules.ndjson")
+    corr_rules = load_compiled_ndjson(out_dir / "elastic" / "correlations.ndjson")
+    assert len(siem_rules) == 4
+    assert len(corr_rules) == 1

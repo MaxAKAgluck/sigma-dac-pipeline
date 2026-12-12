@@ -20,6 +20,7 @@ Building it forced me to debug several real `pySigma` quirks, including pipeline
 - `tests/` runs 25 `pytest` checks covering raw Sigma matching, cross-rule benign regressions across shared logsources, compiled SQLite queries executed with `google-re2`, Elastic ECS post-pipeline matching, multi-event correlation sequences, and unit tests for the scripts themselves.
 - `scripts/` includes `validate_metadata.py` (UUIDv4 uniqueness, MITRE ATT&CK v20.1 tags, fixture pairing, and deployment fields), `compile_rules.py` (outputs Elastic NDJSON, Elastic EQL correlation NDJSON, and Splunk `savedsearches.conf` into `dist/`), and `generate_attack_layer.py` (exports a MITRE ATT&CK Navigator v4.5 JSON layer that separates disabled `shadow` rules from active `prod` rules).
 - `.github/workflows/ci.yml` runs `ruff`, `sigma check --policy safe --fail-on-error --fail-on-issues`, `validate_metadata.py`, `pytest`, compilation, and Navigator export on every push and PR.
+- `.github/workflows/live-elastic-lab.yml` and `lab/validate_live_elastic.py` spin up a single-node Elasticsearch 8.17 container on GitHub Actions, index the fixtures, and run the compiled Lucene and EQL queries against a live Elasticsearch instance.
 
 ## Running it locally
 
@@ -51,7 +52,7 @@ I want to be upfront about where this stops short of a real enterprise pipeline:
 - The test fixtures are sanitized examples modeled on Atomic Red Team, EVTX-ATTACK-SAMPLES, and raw Linux `auditd` captures, not live telemetry from a running fleet.
 - Compiled Elastic Lucene queries are case-sensitive on `keyword` and `wildcard` fields, and Winlogbeat splits `NT AUTHORITY\SYSTEM` into `user.domain` and `user.name`. Deploying the Elastic bundle against a live cluster would need case-insensitive field mappings (or KQL/ES|QL) and split user fields in the SCCM filter.
 - `pySigma`'s Splunk correlation backend groups events using fixed 5-minute buckets (`bin _time span=5m`), which can split two events that fall across a clock boundary (for example `12:04:50` and `12:05:10`).
-- Only 5 rules exist right now, and all of them stay in `ring: shadow` (`enabled: false` / `enableSched = 0`). The optional local Docker SIEM lab in `lab/` is still planned for a later step.
+- Only 5 rules exist right now, and all of them stay in `ring: shadow` (`enabled: false` / `enableSched = 0`). The live Elasticsearch validation runs on GitHub Actions (`lab/README.md`) without requiring local Docker.
 
 ## Docs
 

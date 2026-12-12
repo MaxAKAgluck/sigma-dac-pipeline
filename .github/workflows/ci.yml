@@ -11,10 +11,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.13"
           cache: "pip"
@@ -26,8 +26,8 @@ jobs:
 
       - name: Lint and check formatting of Python tooling
         run: |
-          ruff check scripts/ tests/
-          ruff format --check scripts/ tests/
+          ruff check scripts/ tests/ lab/
+          ruff format --check scripts/ tests/ lab/
 
       - name: Validate Sigma rule syntax & best practices (sigma-cli)
         run: sigma check --policy safe --fail-on-error --fail-on-issues rules/
@@ -45,7 +45,7 @@ jobs:
         run: python scripts/generate_attack_layer.py --output dist/attack-navigator-layer.json
 
       - name: Upload compiled SIEM bundles & ATT&CK coverage artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: compiled-detections
           path: dist/
